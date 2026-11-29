@@ -12,6 +12,8 @@ import Avatar, { FirstPersonFists } from './Avatar'
 import { OfficeWorld } from './OfficeWorld'
 import WorldCameras from './WorldCameras'
 import { localSpeechLevel } from './voice'
+import DeskInspectionCamera from './DeskInspectionCamera'
+import { useDeskEditing } from './deskEditing'
 
 export type ViewMode = 'third-person' | 'first-person'
 
@@ -336,6 +338,7 @@ function Controller({ obstacles, viewMode, focusDesk }: {
 }
 
 function Scene({ viewMode, focusDesk }: { viewMode: ViewMode; focusDesk: number | null }) {
+  const editingDesk = useDeskEditing(s => s.desk)
   // Mount DOM annotations only after Canvas has its final event/portal target.
   const connected = useThree(s => s.events.connected)
   const players = useNetwork(s => s.players)
@@ -353,10 +356,11 @@ function Scene({ viewMode, focusDesk }: { viewMode: ViewMode; focusDesk: number 
       <WallMirror />
       <MirrorGIFs />
       <Controller obstacles={obstacles} viewMode={viewMode} focusDesk={focusDesk} />
+      <DeskInspectionCamera />
       {connected && Object.values(players).map(p => <Avatar key={p.id} player={p} local={p.id === id}
         firstPerson={p.id === id && viewMode === 'first-person'} />)}
       <WorldCameras viewMode={viewMode} />
-      {id && viewMode === 'first-person' && <FirstPersonFists />}
+      {id && viewMode === 'first-person' && editingDesk === null && <FirstPersonFists />}
     </>
   )
 }

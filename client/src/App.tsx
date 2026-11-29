@@ -8,6 +8,7 @@ import GIFPicker from './GIFPicker'
 import { useInteraction } from './interaction'
 import AppearanceEditor from './AppearanceEditor'
 import { loadAppearance, saveAppearance, type Appearance } from './appearance'
+import { useDeskEditing } from './deskEditing'
 
 // Subscribes only to the hint store, which the render loop updates on change.
 function InteractionPrompt() {
@@ -42,6 +43,10 @@ export default function App() {
   const deskDialog = useRef<HTMLDialogElement>(null)
   const panelDesk = deskPanel === null ? undefined : desks.find(d => d.id === deskPanel)
   const panelMode = !panelDesk ? null : !panelDesk.style ? 'free' : panelDesk.id === myDesk ? 'edit' : 'visit'
+  useEffect(() => {
+    useDeskEditing.setState({ desk: panelMode === 'edit' ? deskPanel : null, part: 'top' })
+    return () => { useDeskEditing.setState({ desk: null }) }
+  }, [deskPanel, panelMode])
 
   useEffect(() => {
     if (seatedDesk === null) {
@@ -137,7 +142,7 @@ export default function App() {
         </div>
         {editingAppearance && <AppearanceEditor value={appearance} onChange={changeAppearance} />}
       </dialog>
-      <dialog ref={deskDialog} className="desk-panel panel"
+      <dialog ref={deskDialog} className={`desk-panel panel${panelMode === 'edit' ? ' desk-touch-panel' : ''}`}
         aria-label={panelMode === 'edit' ? 'Customize your desk' : panelMode === 'free' ? 'Free desk' : 'Desk notes'}
         onClose={() => setDeskPanel(null)}>
         <div className="customization-title">
@@ -147,7 +152,7 @@ export default function App() {
         {panelDesk && (panelMode === 'edit' ? <DeskEditor key={panelDesk.id} desk={panelDesk} />
           : panelMode === 'visit' ? <DeskVisit key={panelDesk.id} desk={panelDesk} />
             : <DeskFree desk={panelDesk} hasDesk={myDesk !== null} />)}
-        <p className="desk-hint">Done or Esc closes this panel; press E afterwards to stand up.</p>
+        <p className="desk-hint">{panelMode === 'edit' ? 'Changes save live. Done or Esc returns to your seated view.' : 'Done or Esc closes this panel; press E afterwards to stand up.'}</p>
       </dialog>
       </>}
       {joined && <div className="help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move <span>·</span>

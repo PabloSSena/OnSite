@@ -56,6 +56,20 @@ async function walkToDesk(page: Page, firstPerson: boolean) {
   await walkUntilSent(page, 'KeyD', 'x', '>=', 4)
 }
 
+async function expectClearMarkers(page: Page, mobile = false) {
+  await expect.poll(async () => {
+    const panel = await page.locator('.desk-touch-panel').boundingBox()
+    const markers = await page.locator('.desk-hotspot').all()
+    if (!panel || markers.length !== 8) return false
+    for (const marker of markers) {
+      const box = await marker.boundingBox()
+      if (!box || box.x < 0 || box.y < 50) return false
+      if (mobile ? box.y + box.height >= panel.y : box.x + box.width >= panel.x) return false
+    }
+    return true
+  }, { timeout: 15000 }).toBe(true)
+}
+
 test('claim and customize a desk in first person, then visit it, with notes and a persistent claim', async ({ browser }) => {
   test.setTimeout(480000)
   const ownerContext = await browser.newContext()
@@ -82,9 +96,15 @@ test('claim and customize a desk in first person, then visit it, with notes and 
   const editor = owner.getByRole('dialog', { name: 'Customize your desk' })
   await expect(editor).toBeVisible()
   await expect.poll(() => owner.evaluate(() => document.pointerLockElement)).toBeNull()
+  await expect(owner.locator('.desk-hotspot')).toHaveCount(8)
+  await expectClearMarkers(owner)
+  await expect(editor.getByLabel('Name plate')).toBeHidden()
   await editor.getByRole('button', { name: 'Desktop: Walnut' }).click()
+  await owner.getByRole('button', { name: 'Edit details & notes', exact: true }).click()
   await editor.getByLabel('Name plate').fill('Owner 🌵')
+  await owner.getByRole('button', { name: 'Edit objects', exact: true }).click()
   await editor.getByLabel('Back left').selectOption('lavalamp')
+  await owner.getByRole('button', { name: 'Edit screen', exact: true }).click()
   // A host that blocks embedding is caught before anything is shared.
   await editor.getByLabel('Wallpaper image link').fill(BLOCKED)
   await editor.getByRole('button', { name: 'Apply' }).click()
@@ -93,11 +113,13 @@ test('claim and customize a desk in first person, then visit it, with notes and 
   await editor.getByRole('button', { name: 'Apply' }).click()
   await expect(editor.getByText('Wallpaper applied.')).toBeVisible()
   await expect.poll(() => a.desks?.desks[DESK].style?.wallpaperURL).toBe(WALLPAPER)
+  await owner.getByRole('button', { name: 'Edit poster', exact: true }).click()
   await editor.getByLabel('Poster GIF').fill('https://media.tenor.com/test/desk.gif')
   await editor.getByRole('button', { name: 'Pin' }).click()
   await owner.screenshot({ path: 'test-results/desk-first-person-editor.png' })
   await owner.keyboard.press('Escape')
   await expect(editor).toBeHidden()
+  await expect(owner.locator('.desk-hotspot')).toHaveCount(0)
 
   const b = await join(visitor, 'Desk visitor')
   await expect.poll(() => b.desks?.desks[DESK].style).toMatchObject({ top: 'walnut', plate: 'Owner 🌵', wallpaperURL: WALLPAPER })
@@ -141,8 +163,18 @@ test('claim and customize a desk in first person, then visit it, with notes and 
   await owner.screenshot({ path: 'test-results/desk-first-person.png' })
   await owner.keyboard.press('KeyE')
   const reopened = owner.getByRole('dialog', { name: 'Customize your desk' })
+  await reopened.getByRole('button', { name: 'Details & notes', exact: true }).click()
   await expect(reopened.getByLabel('Name plate')).toHaveValue('Owner 🌵')
+  await reopened.getByRole('button', { name: 'Screen', exact: true }).click()
   await expect(reopened.getByLabel('Wallpaper image link')).toHaveValue(WALLPAPER)
+  await reopened.getByRole('button', { name: 'Details & notes', exact: true }).click()
+  await owner.setViewportSize({ width: 390, height: 844 })
+  await expectClearMarkers(owner, true)
+  await owner.getByRole('button', { name: 'Edit lamp', exact: true }).click()
+  await expect(reopened.getByLabel('Lamp on', { exact: true })).toBeVisible()
+  await owner.screenshot({ path: 'test-results/desk-touch-mobile.png' })
+  await owner.setViewportSize({ width: 960, height: 600 })
+  await reopened.getByRole('button', { name: 'Details & notes', exact: true }).click()
   await owner.screenshot({ path: 'test-results/desk-first-person-notes.png' })
   await reopened.getByRole('button', { name: 'Remove note from Desk visitor' }).click()
   await expect.poll(() => again.desks?.desks[DESK].notes.length).toBe(0)

@@ -9,6 +9,7 @@ import { validGIFURL } from './gif'
 import { send } from './network'
 import './appearance.css'
 import './desks.css'
+import { DESK_PARTS, selectDeskPart, useDeskEditing } from './deskEditing'
 
 function NoteList({ desk, canRemove }: { desk: Desk; canRemove: (note: DeskNote) => boolean }) {
   if (desk.notes.length === 0) return <p className="desk-empty">No notes yet.</p>
@@ -24,6 +25,7 @@ function NoteList({ desk, canRemove }: { desk: Desk; canRemove: (note: DeskNote)
 
 // Owner editor. It keeps a local copy so quick successive edits never build on a stale echo.
 export function DeskEditor({ desk }: { desk: Desk }) {
+  const part = useDeskEditing(s => s.part)
   const prefix = useId()
   const [style, setStyle] = useState<DeskStyle>(() => desk.style!)
   const [poster, setPoster] = useState(desk.style?.poster ?? '')
@@ -106,6 +108,14 @@ export function DeskEditor({ desk }: { desk: Desk }) {
     </div>
 
   return <section className="desk-editor" aria-label="Desk customization">
+    <p className="desk-touch-intro">Touch a + on your desk, or choose a part below.</p>
+    <nav className="desk-part-list" aria-label="Desk parts">
+      {DESK_PARTS.map(item => <button key={item.id} type="button" aria-pressed={part === item.id}
+        aria-controls={`${prefix}-inspector`} onClick={() => selectDeskPart(item.id)}>{item.label}</button>)}
+    </nav>
+    <div id={`${prefix}-inspector`}>
+    <h3 className="desk-part-heading" aria-live="polite">{DESK_PARTS.find(item => item.id === part)?.label}</h3>
+    <div hidden={part !== 'details'}>
     <div className="desk-fields">
       <label htmlFor={`${prefix}-plate`}>Name plate</label>
       <input id={`${prefix}-plate`} value={style.plate} placeholder="Your name ✨"
@@ -118,12 +128,16 @@ export function DeskEditor({ desk }: { desk: Desk }) {
       {DESK_STATUSES.map(s => <button key={s.id} type="button" aria-pressed={style.status === s.id}
         onClick={() => update({ status: s.id })}><span style={{ backgroundColor: s.color }} />{s.label}</button>)}
     </fieldset>
+    </div>
+    <div hidden={part !== 'top'}>
     <fieldset className="appearance-palette desk-tops"><legend>Desktop</legend>
       {DESK_TOPS.map(top => <button key={top.id} type="button" aria-label={`Desktop: ${top.label}`}
         title={top.label} aria-pressed={style.top === top.id} style={{ backgroundColor: top.color }}
         onClick={() => update({ top: top.id })} />)}
     </fieldset>
-    {palette('chairColor', 'Chair color')}
+    </div>
+    <div hidden={part !== 'chair'}>{palette('chairColor', 'Chair color')}</div>
+    <div hidden={part !== 'screen'}>
     <div className="appearance-selects">
       <div className="appearance-select"><label htmlFor={`${prefix}-wallpaper`}>Preset wallpaper</label>
         <select id={`${prefix}-wallpaper`} value={style.wallpaper}
@@ -131,8 +145,6 @@ export function DeskEditor({ desk }: { desk: Desk }) {
           {WALLPAPERS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
         </select>
       </div>
-      <label className="appearance-backpack"><input type="checkbox" checked={style.lampOn}
-        onChange={e => update({ lampOn: e.target.checked })} /> Lamp on</label>
     </div>
     <form className="desk-poster-form" onSubmit={applyWallpaper}>
       <label htmlFor={`${prefix}-wallpaper-url`}>Wallpaper image link</label>
@@ -155,13 +167,21 @@ export function DeskEditor({ desk }: { desk: Desk }) {
               : 'Any HTTPS image. Animated GIFs show a still frame; use the poster for animation. The preset shows if the image cannot load.'}
       </p>
     </form>
-    {palette('lampColor', 'Lamp color')}
-    {palette('keyboardColor', 'Keyboard color')}
+    </div>
+    <div hidden={part !== 'lamp'}>
+      {palette('lampColor', 'Lamp color')}
+      <label className="appearance-backpack"><input type="checkbox" checked={style.lampOn}
+        onChange={e => update({ lampOn: e.target.checked })} /> Lamp on</label>
+    </div>
+    <div hidden={part !== 'keyboard'}>{palette('keyboardColor', 'Keyboard color')}</div>
+    <div hidden={part !== 'items'}>
     <div className="appearance-selects">
       {item(0, 'Back left')}
       {item(1, 'Front left')}
       {item(2, 'Front right')}
     </div>
+    </div>
+    <div hidden={part !== 'poster'}>
     <form className="desk-poster-form" onSubmit={pinPoster}>
       <label htmlFor={`${prefix}-poster`}>Poster GIF</label>
       <div>
@@ -171,6 +191,8 @@ export function DeskEditor({ desk }: { desk: Desk }) {
       </div>
       {posterError && <p className="gif-error" role="alert">{posterError}</p>}
     </form>
+    </div>
+    <div hidden={part !== 'details'}>
     <h3>Notes from friends</h3>
     <NoteList desk={desk} canRemove={() => true} />
     {confirmRelease
@@ -184,6 +206,8 @@ export function DeskEditor({ desk }: { desk: Desk }) {
         <button type="button" onClick={() => setConfirmRelease(false)}>Keep it</button>
       </div>
       : <button type="button" className="desk-release" onClick={() => setConfirmRelease(true)}>Release desk</button>}
+    </div>
+    </div>
   </section>
 }
 

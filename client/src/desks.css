@@ -34,3 +34,30 @@
 .desk-release-confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 .desk-release-confirm p { flex-basis: 100%; margin: 0; font-size: 12px; color: #ffb3c1; }
 .desk-release-confirm button { font-size: 12px; }
+
+/* Touch-the-thing editor: the live desk has a reserved viewing area beside this inspector. */
+.desk-touch-panel { inset: 80px 20px auto auto; width: 288px; max-height: calc(100dvh - 190px); border-color: #d6edaa40; background: #17271ff5; }
+.desk-touch-panel .desk-editor { padding-top: 4px; }
+.desk-touch-intro { font-size: 12px; line-height: 1.6; color: #b7c7b4; margin: 4px 0 12px; }
+.desk-part-list { display: flex; flex-wrap: wrap; gap: 5px; padding-bottom: 14px; border-bottom: 1px solid #ffffff18; }
+.desk-part-list button { font-size: 11px; padding: 6px 9px; }
+.desk-part-list button[aria-pressed="true"] { color: #233627; background: #d6edaa; border-color: #d6edaa; }
+.desk-editor .desk-part-heading { color: #e1efcf; font-size: 15px; margin: 14px 0; }
+.desk-touch-panel .desk-fields { grid-template-columns: 1fr; gap: 6px; }
+.desk-touch-panel .appearance-selects { flex-wrap: wrap; }
+.desk-touch-panel .desk-poster-form div { flex-wrap: wrap; }
+.desk-touch-panel .desk-poster-form input { flex-basis: 100%; }
+.desk-hotspot { position: relative; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid #e9f5d3; background: #213d2e; color: #f3ffe4; font-size: 21px; box-shadow: 0 0 0 4px #e9f5d32b, 0 3px 12px #0004; }
+.desk-hotspot[aria-pressed="true"] { background: #d6edaa; color: #243a29; }
+.desk-hotspot:hover { background: #34533f; color: #f3ffe4; }
+.desk-hotspot-label { position: absolute; pointer-events: none; top: -28px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; padding: 4px 7px; border-radius: 5px; background: #17271f; color: #ecf4e5; opacity: 0; }
+.desk-hotspot:hover .desk-hotspot-label, .desk-hotspot:focus-visible .desk-hotspot-label { opacity: 1; }
+.desk-hotspot:focus-visible, .desk-part-list button:focus-visible { outline: 3px solid #d6edaa; outline-offset: 5px; }
+@media (max-width: 600px) {
+  .desk-touch-panel { inset: auto 8px 8px; width: calc(100% - 16px); height: 38dvh; max-height: 38dvh; border-radius: 14px; padding: 12px; }
+  .desk-touch-panel .customization-title h2 { font-size: 16px; }
+  .desk-touch-intro { margin-top: 0; }
+  .desk-part-list { gap: 4px; padding-bottom: 10px; }
+  .desk-part-list button { padding: 5px 7px; }
+  .desk-hotspot { width: 28px; height: 28px; font-size: 18px; }
+}

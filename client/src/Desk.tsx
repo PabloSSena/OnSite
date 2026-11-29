@@ -7,6 +7,7 @@ import { loadWallpaper, noteTexture, plateTexture, screenTexture, statusColor, t
 import { localPlayer } from './network'
 import { box, deskChairs, desks, deskTables, monitors } from './world'
 import './desks.css'
+import { DESK_PARTS, selectDeskPart, useDeskEditing } from './deskEditing'
 
 // Desktop-relative slots: back left, front left, front right.
 const slots: [number, number][] = [[-1.0, -0.4], [-0.95, 0.35], [0.85, 0.35]]
@@ -32,6 +33,8 @@ function StickyNote({ text, author, index }: { text: string; author: string; ind
 }
 
 export default function DeskView({ index, desk, annotations }: { index: number; desk?: Desk; annotations: boolean }) {
+  const editing = useDeskEditing(s => s.desk === index)
+  const part = useDeskEditing(s => s.desk === index ? s.part : null)
   const [x, z] = desks[index]
   const style = desk?.style ?? null
   const owner = desk?.ownerName ?? ''
@@ -77,6 +80,12 @@ export default function DeskView({ index, desk, annotations }: { index: number; 
     <Furnishing data={{ ...chair, color: style?.chairColor ?? chair.color }} />
     <Block data={monitors[index]} />
     <group position={[x, 0, z]}>
+      {annotations && editing && DESK_PARTS.map(item => <Html key={item.id} position={[...item.position]} center zIndexRange={[4, 3]}>
+        <button type="button" className="desk-hotspot" aria-label={`Edit ${item.label.toLowerCase()}`}
+          title={item.label} aria-pressed={part === item.id} onClick={() => selectDeskPart(item.id)}>
+          <span aria-hidden="true">+</span><span className="desk-hotspot-label">{item.label}</span>
+        </button>
+      </Html>)}
       <Block data={box(0, 0.93, -0.25, 0.08, 0.3, 0.08, '#384f50')} />
       <mesh position={[0, 1.18, -0.25 + 0.046]}>
         <planeGeometry args={[1.0, 0.52]} />
