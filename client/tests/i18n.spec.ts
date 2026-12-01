@@ -13,6 +13,22 @@ test('language selection respects saved choices and falls back to English', () =
   expect(translate('Unknown message', 'pt-BR')).toBe('Unknown message')
 })
 
+test('language label and dropdown stay vertically aligned in both languages', async ({ page }) => {
+  await page.goto('/')
+  for (const width of [960, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    for (const language of ['en', 'pt-BR']) {
+      const picker = page.locator('.language-picker')
+      await picker.locator('select').selectOption(language)
+      const label = await picker.locator('label').boundingBox()
+      const select = await picker.locator('select').boundingBox()
+      expect(label).not.toBeNull()
+      expect(select).not.toBeNull()
+      expect(Math.abs(label!.y + label!.height / 2 - select!.y - select!.height / 2)).toBeLessThanOrEqual(1)
+    }
+  }
+})
+
 test('switching languages preserves the entry form and appearance and survives reload', async ({ page }) => {
   await page.goto('/')
   await page.getByLabel('What should we call you?').fill('Language tester')
