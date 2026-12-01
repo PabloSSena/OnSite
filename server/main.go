@@ -144,7 +144,8 @@ func parseAppearance(raw json.RawMessage) (appearance, bool) {
 	}
 	return a, oneOf(a.Top, "tee", "hoodie", "jacket") &&
 		oneOf(a.Bottom, "trousers", "shorts") && oneOf(a.Shoes, "boots", "sneakers") &&
-		oneOf(a.Hair, "short", "bob", "none") && oneOf(a.Hat, "none", "beanie", "cap", "engineer", "cowboy", "feather") &&
+		oneOf(a.Hair, "short", "buzz", "side-part", "quiff", "curly", "afro", "bob", "long", "ponytail", "bun", "braids", "none") &&
+		oneOf(a.Hat, "none", "beanie", "cap", "engineer", "cowboy", "feather") &&
 		oneOf(a.Face, "smile", "neutral", "surprised") &&
 		clothingColor(a.TopColor) && clothingColor(a.BottomColor) && clothingColor(a.ShoeColor) &&
 		(clothingColor(a.HatColor) || a.HatColor == "#ffd43b") && clothingColor(a.BackpackColor) &&
