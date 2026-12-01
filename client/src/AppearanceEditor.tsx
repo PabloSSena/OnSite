@@ -7,7 +7,7 @@ export default function AppearanceEditor({ value, onChange }: {
   value: Appearance; onChange: (next: Appearance) => void
 }) {
   const prefix = useId()
-  const select = (key: 'top' | 'bottom' | 'shoes' | 'hair' | 'hat' | 'face', label: string,
+  const select = (key: 'bottom' | 'shoes' | 'hair' | 'hat' | 'face', label: string,
     options: readonly (readonly [string, string])[]) =>
     <div className="appearance-select"><label htmlFor={`${prefix}-${key}`}>{label}</label>
       <select id={`${prefix}-${key}`} value={value[key]} onChange={e => onChange({
@@ -32,7 +32,6 @@ export default function AppearanceEditor({ value, onChange }: {
     </div>
     <div className="appearance-options">
       <div className="appearance-selects">
-        {select('top', 'Top', [['tee', 'T-shirt'], ['hoodie', 'Hoodie'], ['jacket', 'Jacket']])}
         {select('bottom', 'Bottoms', [['trousers', 'Trousers'], ['shorts', 'Shorts']])}
         {select('shoes', 'Shoes', [['boots', 'Boots'], ['sneakers', 'Sneakers']])}
       </div>
