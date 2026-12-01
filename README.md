@@ -21,6 +21,12 @@ Close open panels to use WASD again. `Leave` closes the connection.
 
 ### Menu and customization
 
+Choose **English** or **Português (Brasil)** on the entry screen or in **Menu**.
+The first visit follows the browser's primary language (Portuguese selects pt-BR;
+other languages use English). Your choice is saved locally and switches the UI
+without reconnecting. Names, notes, and other player-authored content are not
+translated. Translations live in `client/src/i18n.ts`; no translation service is used.
+
 The old branding header and floating room titles are removed. Open **Menu** for
 connection status, camera mode, leaving, voice, webcam controls, and customization.
 Closing Menu hides controls without disconnecting audio or video.

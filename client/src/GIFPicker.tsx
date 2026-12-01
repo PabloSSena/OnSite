@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { validGIFURL } from './gif'
 import { loadGIFHistory, rememberGIF, saveGIFHistory } from './gifHistory'
 import { send, useNetwork } from './network'
+import { useI18n } from './i18n'
 
 export default function GIFPicker() {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [url, setURL] = useState('')
   const [error, setError] = useState('')
@@ -64,35 +66,35 @@ export default function GIFPicker() {
   }
 
   const disabled = status !== 'online' || cooldown
-  return <aside className="gif-picker" aria-label="GIF reactions">
+  return <aside className="gif-picker" aria-label={t('GIF reactions')}>
     <button ref={toggle} className="gif-toggle" aria-expanded={open} aria-controls="gif-picker-panel"
       onClick={() => {
         if (document.pointerLockElement) document.exitPointerLock()
         setOpen(current => !current)
       }}>GIFs</button>
-    <section id="gif-picker-panel" className="gif-picker-panel panel" aria-label="GIF picker" hidden={!open}
+    <section id="gif-picker-panel" className="gif-picker-panel panel" aria-label={t('GIF picker')} hidden={!open}
       onKeyDown={e => {
         if (e.key !== 'Escape') return
         e.stopPropagation()
         setOpen(false)
         toggle.current?.focus()
       }}>
-      <h2>Send a GIF</h2>
+      <h2>{t('Send a GIF')}</h2>
       <form onSubmit={submit}>
-        <input ref={input} aria-label="GIF link" aria-describedby="gif-help" maxLength={1500}
+        <input ref={input} aria-label={t('GIF link')} aria-describedby="gif-help" maxLength={1500}
           value={url} onChange={e => { setURL(e.target.value); setError('') }}
-          placeholder="Paste a direct .gif link…" disabled={status !== 'online'} />
+          placeholder={t('Paste a direct .gif link…')} disabled={status !== 'online'} />
         <button type="submit" disabled={disabled || !url.trim()}>GIF</button>
       </form>
-      <p id="gif-help" className="gif-help">Shows above your head for 8 seconds. External images load for everyone.</p>
-      <p className="gif-status" role="status">{status !== 'online' ? 'Connect to send GIFs.'
-        : cooldown ? 'Wait 2 seconds between GIFs.' : ''}</p>
-      {error && <p className="gif-error" role="alert">{error}</p>}
-      {history.length > 0 && <section className="gif-history" aria-label="Recent GIFs">
-        <h3>Recent GIFs</h3>
+      <p id="gif-help" className="gif-help">{t('Shows above your head for 8 seconds. External images load for everyone.')}</p>
+      <p className="gif-status" role="status">{t(status !== 'online' ? 'Connect to send GIFs.'
+        : cooldown ? 'Wait 2 seconds between GIFs.' : '')}</p>
+      {error && <p className="gif-error" role="alert">{t(error)}</p>}
+      {history.length > 0 && <section className="gif-history" aria-label={t('Recent GIFs')}>
+        <h3>{t('Recent GIFs')}</h3>
         <div className="gif-history-grid">
           {history.map((recent, index) => <button key={recent} type="button"
-            aria-label={`Send recent GIF ${index + 1}`} disabled={disabled} onClick={() => shareGIF(recent)}>
+            aria-label={t('Send recent GIF {count}', { count: index + 1 })} disabled={disabled} onClick={() => shareGIF(recent)}>
             <img src={recent} alt="" loading="lazy" referrerPolicy="no-referrer" />
           </button>)}
         </div>

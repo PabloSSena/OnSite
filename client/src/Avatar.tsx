@@ -11,6 +11,7 @@ import { defaultAppearance } from './appearance'
 import { advanceMouth, speechHeadOffset } from './speechMotion'
 import { BEER_GRIP, beerArmPose, firstPersonBeerPose } from './beerMotion'
 import AvatarHat from './AvatarHat'
+import AvatarHair from './AvatarHair'
 import { BODY_DEPTH, BODY_DROP, HAT_SCALE, HEAD_CENTER, MOUTH, seatedShape, SHOULDER, triangleBodyShape, UPPER_ARM } from './avatarShape'
 
 const ink = '#25333e'
@@ -175,27 +176,7 @@ export default function Avatar({ player, local = false, firstPerson = false, pre
             </mesh>
             {/* All existing hats and hair use one fitted head-local coordinate system. */}
             <group scale={[...HAT_SCALE]} name="head-accessories">
-              {appearance.hair !== 'none' && <group>
-                <mesh position={[0, 0.025, 0]} scale={[1.05, 1, 0.98]} castShadow>
-                  <sphereGeometry args={[0.24, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-                  <meshStandardMaterial color={appearance.hairColor} roughness={1} />
-                </mesh>
-                {appearance.hair === 'short' ? (appearance.hat === 'none' || appearance.hat === 'feather') &&
-                  [-1, 0, 1].map(side => <mesh key={side}
-                    position={[side * 0.085, 0.19, -0.12]} rotation={[0.15, 0, side * -0.2]} castShadow>
-                    <boxGeometry args={[0.075, 0.09, 0.1]} />
-                    <meshStandardMaterial color={appearance.hairColor} roughness={1} />
-                  </mesh>) : <group>
-                    {[-1, 1].map(side => <mesh key={side} position={[side * 0.205, -0.025, 0.015]} castShadow>
-                      <capsuleGeometry args={[0.07, 0.18, 4, 12]} />
-                      <meshStandardMaterial color={appearance.hairColor} roughness={1} />
-                    </mesh>)}
-                    <mesh position={[0, -0.025, 0.17]} castShadow>
-                      <boxGeometry args={[0.34, 0.28, 0.1]} />
-                      <meshStandardMaterial color={appearance.hairColor} roughness={1} />
-                    </mesh>
-                  </group>}
-              </group>}
+              <AvatarHair style={appearance.hair} color={appearance.hairColor} hat={appearance.hat} />
               <AvatarHat style={appearance.hat} color={appearance.hatColor} />
             </group>
             <group ref={eyes} position={[0, -0.060, -0.181]}>

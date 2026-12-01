@@ -32,6 +32,13 @@ export const HAIR_COLORS = [
   { label: 'Silver', value: '#c4c5c3' },
 ] as const
 
+export const HAIR_STYLES = [
+  ['short', 'Short'], ['buzz', 'Buzz cut'], ['side-part', 'Side part'],
+  ['quiff', 'Quiff'], ['curly', 'Short curls'], ['afro', 'Afro'],
+  ['bob', 'Bob'], ['long', 'Long'], ['ponytail', 'Ponytail'],
+  ['bun', 'Bun'], ['braids', 'Twin braids'], ['none', 'No hair'],
+] as const
+
 export type Appearance = {
   top: 'tee' | 'hoodie' | 'jacket'
   bottom: 'trousers' | 'shorts'
@@ -40,7 +47,7 @@ export type Appearance = {
   bottomColor: string
   shoeColor: string
   skin: string
-  hair: 'short' | 'bob' | 'none'
+  hair: typeof HAIR_STYLES[number][0]
   hairColor: string
   hat: 'none' | 'beanie' | 'cap' | 'engineer' | 'cowboy' | 'feather'
   hatColor: string
@@ -70,7 +77,7 @@ export function parseAppearance(value: unknown): Appearance | null {
   if (!['tee', 'hoodie', 'jacket'].includes(a.top as string) ||
       !['trousers', 'shorts'].includes(a.bottom as string) ||
       !['boots', 'sneakers'].includes(a.shoes as string) ||
-      !['short', 'bob', 'none'].includes(a.hair as string) ||
+      !HAIR_STYLES.some(([id]) => id === a.hair) ||
       !['none', 'beanie', 'cap', 'engineer', 'cowboy', 'feather'].includes(a.hat as string) ||
       !['smile', 'neutral', 'surprised'].includes(a.face as string) ||
       typeof a.backpack !== 'boolean' ||

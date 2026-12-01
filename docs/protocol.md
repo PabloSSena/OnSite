@@ -78,7 +78,7 @@ Exactly 14 fields, at most 1,024 JSON bytes:
 
 - `top`: `tee`, `hoodie`, or `jacket`.
 - `bottom`: `trousers` or `shorts`; `shoes`: `boots` or `sneakers`.
-- `hair`: `short`, `bob`, or `none`.
+- `hair`: `short`, `buzz`, `side-part`, `quiff`, `curly`, `afro`, `bob`, `long`, `ponytail`, `bun`, `braids`, or `none`. All styles are available to every character.
 - `hat`: `none`, `beanie`, `cap`, `engineer` (hard hat), `cowboy`, or `feather` (feather headband).
 - `face`: `smile`, `neutral`, or `surprised`; `backpack`: boolean.
 - `topColor`, `bottomColor`, `shoeColor`, `hatColor`, `backpackColor`: one of
