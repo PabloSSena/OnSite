@@ -15,7 +15,7 @@ test('character preview captures dragging, releases outside, and supports keyboa
   await page.mouse.up()
   await expect(preview).not.toHaveAttribute('data-dragging')
   await expect(preview).toHaveCSS('cursor', 'grab')
-  await page.getByLabel('Top', { exact: true }).selectOption('hoodie')
+  await page.getByLabel('Bottoms', { exact: true }).selectOption('shorts')
   await preview.focus()
   await preview.press('ArrowLeft')
   await preview.press('ArrowRight')
