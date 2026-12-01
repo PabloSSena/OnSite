@@ -1,7 +1,10 @@
 .join-layout { width: min(1060px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; display: grid; grid-template-columns: 300px 1fr; }
 .join-layout .join { width: auto; padding: 28px; align-self: center; }
 .appearance-editor { display: grid; grid-template-columns: minmax(130px, 0.8fr) minmax(240px, 1.2fr); gap: 16px; padding: 20px; }
-.character-preview { height: 250px; background: radial-gradient(ellipse, #304a47, #15232d); border-radius: 14px; overflow: hidden; }
+.character-preview { position: relative; height: 250px; background: radial-gradient(ellipse, #304a47, #15232d); border-radius: 14px; overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; }
+.character-preview[data-dragging] { cursor: grabbing; }
+.character-preview:focus-visible { outline: 2px solid #65dfbb; outline-offset: 3px; }
+.character-preview-hint { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; color: #b5c4ce; font-size: 11px; pointer-events: none; }
 .appearance-preview p { text-align: center; color: #65dfbb; font-size: 14px; }
 .appearance-preview small { color: #a6b8c6; font-size: 11px; }
 .appearance-selects { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
