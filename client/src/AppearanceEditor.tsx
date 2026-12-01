@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { CLOTHING_COLORS, HAIR_COLORS, HAT_COLORS, SKIN_TONES, type Appearance } from './appearance'
+import { CLOTHING_COLORS, HAIR_COLORS, HAIR_STYLES, HAT_COLORS, SKIN_TONES, type Appearance } from './appearance'
 import CharacterPreview from './CharacterPreview'
 import './appearance.css'
 
@@ -40,7 +40,7 @@ export default function AppearanceEditor({ value, onChange }: {
       {palette('shoeColor', 'Shoe color')}
       {palette('skin', 'Skin tone', SKIN_TONES)}
       <div className="appearance-selects">
-        {select('hair', 'Hair', [['short', 'Short'], ['bob', 'Bob'], ['none', 'No hair']])}
+        {select('hair', 'Hair', HAIR_STYLES)}
         {select('hat', 'Hat', [['none', 'No hat'], ['engineer', 'Engineer hard hat'],
           ['cowboy', 'Cowboy hat'], ['feather', 'Feather headband'], ['beanie', 'Beanie'], ['cap', 'Cap']])}
         {select('face', 'Face', [['smile', 'Smile'], ['neutral', 'Neutral'], ['surprised', 'Surprised']])}
