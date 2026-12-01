@@ -9,7 +9,7 @@ export default function AppearanceEditor({ value, onChange }: {
 }) {
   const prefix = useId()
   const { t } = useI18n()
-  const select = (key: 'top' | 'bottom' | 'shoes' | 'hair' | 'hat' | 'face', label: string,
+  const select = (key: 'hair' | 'hat' | 'face', label: string,
     options: readonly (readonly [string, string])[]) =>
     <div className="appearance-select"><label htmlFor={`${prefix}-${key}`}>{t(label)}</label>
       <select id={`${prefix}-${key}`} value={value[key]} onChange={e => onChange({
@@ -33,11 +33,6 @@ export default function AppearanceEditor({ value, onChange }: {
       <p>{t('Make it yours.')}<br /><small>{t('Saved automatically on this browser.')}</small></p>
     </div>
     <div className="appearance-options">
-      <div className="appearance-selects">
-        {select('top', 'Top', [['tee', 'T-shirt'], ['hoodie', 'Hoodie'], ['jacket', 'Jacket']])}
-        {select('bottom', 'Bottoms', [['trousers', 'Trousers'], ['shorts', 'Shorts']])}
-        {select('shoes', 'Shoes', [['boots', 'Boots'], ['sneakers', 'Sneakers']])}
-      </div>
       {palette('topColor', 'Top color')}
       {palette('bottomColor', 'Bottoms color')}
       {palette('shoeColor', 'Shoe color')}

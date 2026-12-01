@@ -11,7 +11,7 @@ export default function AvatarHat({ style, color }: { style: Appearance['hat']; 
     {[0, 1].map(i => <group key={i} position={[0.22, 0.18, 0.06]} rotation={[0.15, 0, -0.25 - i * 0.35]}>
       <mesh position={[0, 0.11, 0]} scale={[0.045, 0.18, 0.018]} castShadow>
         <sphereGeometry args={[1, 6, 6]} />
-        <meshStandardMaterial color={i ? '#ff7c9a' : '#fff0d3'} roughness={1} flatShading />
+        <meshStandardMaterial color={i ? '#58a65c' : '#fff0d3'} roughness={1} flatShading />
       </mesh>
       <mesh position={[0, 0.07, -0.019]}>
         <boxGeometry args={[0.008, 0.26, 0.008]} />

@@ -60,6 +60,7 @@ const pt: Record<string, string> = {
   'Join the office →': 'Entrar no escritório →',
   'Movement + GIFs + opt-in voice and camera • headphones recommended': 'Movimento + GIFs + voz e câmera opcionais • recomendamos fones de ouvido',
   'Character appearance': 'Aparência do personagem', 'Rotating character preview': 'Prévia giratória do personagem',
+  'Drag to rotate · ← → keys': 'Arraste para girar · teclas ← →',
   'Make it yours.': 'Do seu jeito.', 'Saved automatically on this browser.': 'Salvo automaticamente neste navegador.',
   'Top': 'Parte de cima', 'T-shirt': 'Camiseta', 'Hoodie': 'Moletom', 'Jacket': 'Jaqueta',
   'Bottoms': 'Parte de baixo', 'Trousers': 'Calça', 'Shorts': 'Bermuda', 'Shoes': 'Calçados',
