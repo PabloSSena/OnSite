@@ -41,7 +41,6 @@ export default function Avatar({ player, local = false, firstPerson = false, pre
   const previous = useRef(new THREE.Vector3(player.x, player.y ?? 0, player.z))
   const motion = useRef(createMotion())
   const sitBlend = useRef(0)
-  const waveBlend = useRef(1)
   const seatHip = useRef(STANDING_HIP)
   const shape = useMemo(triangleBodyShape, [])
   const seed = [...player.id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 23
@@ -100,9 +99,6 @@ export default function Avatar({ player, local = false, firstPerson = false, pre
       0.12 - Math.cos(state.phase) * stride * 0.015)
     const blink = (clock.elapsedTime + seed) % 4.6
     eyes.current.scale.y = blink > 4.42 ? 0.12 : 1
-    // A gentle hello is the idle pose, not an override of an action.
-    const waveTarget = p.animation === 'idle' && !holding && !punch && !punchLeft && state.grounded ? 1 : 0
-    waveBlend.current += (waveTarget - waveBlend.current) * (1 - Math.exp(-10 * dt))
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? -1 : 1
       const step = Math.sin(state.phase + i * Math.PI) * stride
@@ -121,11 +117,9 @@ export default function Avatar({ player, local = false, firstPerson = false, pre
         bottle.current.quaternion.copy(pose.bottle)
         continue
       }
-      const wave = i === 0 ? waveBlend.current : 0
       shoulder.rotation.set(swing * (1 - hit) + hit * 1.55, 0,
-        side * (0.32 + state.air * 0.2 + wave * 1.65), 'XYZ')
-      elbows.current[i]!.rotation.set(-0.18 * (1 - hit), 0,
-        side * wave * (0.55 + Math.sin(clock.elapsedTime * 2.8 + seed) * 0.12))
+        side * (0.32 + state.air * 0.2), 'XYZ')
+      elbows.current[i]!.rotation.set(-0.18 * (1 - hit), 0, 0)
     }
     bottle.current.visible = holding
   })
