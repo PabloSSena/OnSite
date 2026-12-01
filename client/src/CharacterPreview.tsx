@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import type { Group } from 'three'
 import Avatar from './Avatar'
 import type { Appearance } from './appearance'
+import { useI18n } from './i18n'
 
 function Turntable({ appearance }: { appearance: Appearance }) {
   const group = useRef<Group>(null!)
@@ -17,7 +18,8 @@ function Turntable({ appearance }: { appearance: Appearance }) {
 }
 
 export default function CharacterPreview({ appearance }: { appearance: Appearance }) {
-  return <div className="character-preview" role="img" aria-label="Rotating character preview">
+  const { t } = useI18n()
+  return <div className="character-preview" role="img" aria-label={t('Rotating character preview')}>
     <Canvas dpr={1} camera={{ position: [0, 1, -3.2], fov: 38 }}
       onCreated={({ camera }) => { camera.lookAt(0, 0.85, 0) }}>
       <hemisphereLight args={['#fff4da', '#708565', 2.5]} />
