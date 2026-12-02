@@ -67,6 +67,8 @@ type input struct {
 	Note       string          `json:"note"`
 	Action     string          `json:"action"`
 	Drink      float64         `json:"drink"`
+	Angle      float64         `json:"angle"`
+	Power      float64         `json:"power"`
 }
 
 // Keep in sync with fridge and FRIDGE_REACH in client/src/world.ts.
@@ -171,6 +173,8 @@ type peer struct {
 	deskCount         int
 	lastNote          time.Time
 	lastInteract      time.Time
+	lastPool          time.Time
+	lastPoolAim       time.Time
 }
 
 func (p *peer) stop() {
@@ -193,10 +197,11 @@ type hub struct {
 	desks          [len(deskPositions)]*desk
 	desksPath      string
 	fridgeOpen     bool
+	pool           *poolGame
 }
 
 func newHub() *hub {
-	return &hub{commands: make(chan command, 128), peers: make(map[*peer]bool)}
+	return &hub{commands: make(chan command, 128), peers: make(map[*peer]bool), pool: newPool()}
 }
 
 func (h *hub) saveDesks() {
@@ -241,7 +246,7 @@ func (h *hub) broadcast(v any) {
 
 // Shared room objects travel with every welcome and snapshot.
 func (h *hub) world() map[string]any {
-	return map[string]any{"fridgeOpen": h.fridgeOpen}
+	return map[string]any{"fridgeOpen": h.fridgeOpen, "pool": h.pool}
 }
 
 func (h *hub) snapshot() map[string]any {
@@ -351,6 +356,7 @@ func (h *hub) handle(c command, now time.Time) {
 	if c.leave {
 		if h.peers[p] {
 			delete(h.peers, p)
+			h.leavePool(p.player.ID)
 			if len(h.peers) == 0 {
 				h.fridgeOpen = false
 			}
@@ -401,6 +407,8 @@ func (h *hub) handle(c command, now time.Time) {
 		return
 	}
 	switch m.Type {
+	case "pool":
+		h.handlePool(p, m, now)
 	case "desk-claim", "desk-release", "desk-update", "desk-note", "desk-note-remove":
 		if h.handleDesk(p, m, now) {
 			h.saveDesks()
@@ -477,7 +485,15 @@ func (h *hub) handle(c command, now time.Time) {
 			return
 		}
 		p.player.X, p.player.Z, p.player.Rotation = m.X, m.Z, m.Rotation
+		if aim := h.pool.Aim; aim != nil && aim.Player == p.player.ID && aim.Stroke == 0 &&
+			(m.Animation != "idle" || m.Y >= .2 ||
+				math.Hypot(m.X-aim.stanceX, m.Z-aim.stanceZ) > .06) {
+			h.pool.Aim = nil
+		}
 		p.player.Y, p.player.Punch = m.Y, m.Punch
+		if p.player.Holding == "cue" {
+			p.player.Punch = 0
+		}
 		p.player.PunchLeft = m.PunchLeft
 		p.player.Drink = 0
 		if p.player.Holding == "beer" {
@@ -505,7 +521,7 @@ func (h *hub) handle(c command, now time.Time) {
 				changed = true
 			}
 		case "take-beer":
-			if h.fridgeOpen && nearFridge(p.player) && p.player.Holding != "beer" {
+			if h.fridgeOpen && nearFridge(p.player) && p.player.Holding == "none" {
 				p.player.Holding = "beer"
 				changed = true
 			}
@@ -538,6 +554,7 @@ func (h *hub) run(ctx context.Context) {
 			h.handle(c, time.Now())
 		case <-ticker.C:
 			if len(h.peers) > 0 {
+				h.pool.step()
 				h.broadcast(h.snapshot())
 			}
 		}

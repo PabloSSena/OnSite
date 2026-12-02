@@ -45,7 +45,9 @@ for (let i = 0; i < queue.length; i++) {
 }
 for (const [name, x, z] of [
   ['studio', -3, -10.5], ['meeting room', 3, -10.5],
-  ['lounge', -4, -1], ['kitchen', 4, -1],
+  ['lounge', -3, -1], ['kitchen', 4, -1],
+  ['pool table south rail', -5.25, .75], ['pool table east rail', -3.5, -2.5],
+  ['pool table north rail', -5.25, -5.5],
   ['picnic area', -10, 15], ['garden lounge', 10, 7], ['raised beds', 15, 18],
   ['west side garden', -20, 6], ['east side garden', 20, 6],
   ['north hallway mirror approach', 0, -14],

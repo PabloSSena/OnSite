@@ -9,6 +9,8 @@ import { useInteraction } from './interaction'
 import AppearanceEditor from './AppearanceEditor'
 import { loadAppearance, saveAppearance, type Appearance } from './appearance'
 import { useDeskEditing } from './deskEditing'
+import PoolHUD from './PoolHUD'
+import { closePool, usePool } from './pool'
 
 // Subscribes only to the hint store, which the render loop updates on change.
 function InteractionPrompt() {
@@ -26,6 +28,10 @@ export default function App() {
   const [name, setName] = useState(() => sessionStorage.getItem('office-name') ?? '')
   const [joined, setJoined] = useState(false)
   const [viewMode, setViewMode] = useState<ViewMode>('first-person')
+  const poolOpen = usePool(s => s.open)
+  const carryingCue = useNetwork(s => !!s.id && s.players[s.id]?.holding === 'cue')
+  useEffect(() => { if (poolOpen) setViewMode('first-person') }, [poolOpen])
+  useEffect(() => { if (!joined) closePool() }, [joined])
   const [menuOpen, setMenuOpen] = useState(false)
   const [appearance, setAppearance] = useState(loadAppearance)
   const [editingAppearance, setEditingAppearance] = useState(false)
@@ -106,8 +112,10 @@ export default function App() {
         <div id="game-controls" className="game-menu-panel panel" hidden={!menuOpen}>
         <div className="presence" role="status">{labels[status]} <span className="count">{Object.keys(players).length}/10 people</span></div>
         <div className="game-actions">
-          <button aria-pressed={viewMode === 'first-person'} onClick={() => setViewMode(viewMode === 'third-person' ? 'first-person' : 'third-person')}>First-person view</button>
+          <button aria-pressed={viewMode === 'first-person'} disabled={poolOpen}
+            onClick={() => setViewMode(viewMode === 'third-person' ? 'first-person' : 'third-person')}>First-person view</button>
           <button onClick={() => {
+            closePool()
             if (document.pointerLockElement) document.exitPointerLock()
             setEditingAppearance(true)
             customization.current?.showModal()
@@ -135,6 +143,7 @@ export default function App() {
         </div>
       </aside>
       <WebcamSelfPreview />
+      <PoolHUD />
       <dialog ref={customization} className="customization-dialog panel" aria-label="Customize character"
         onClose={() => setEditingAppearance(false)}>
         <div className="customization-title"><h2>Your character</h2>
@@ -155,11 +164,15 @@ export default function App() {
         <p className="desk-hint">{panelMode === 'edit' ? 'Changes save live. Done or Esc returns to your seated view.' : 'Done or Esc closes this panel; press E afterwards to stand up.'}</p>
       </dialog>
       </>}
-      {joined && <div className="help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move <span>·</span>
+      {joined && !poolOpen && carryingCue ? <div className="help">
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Walk with cue <span>·</span>
+        <kbd>E</kbd> Line up at table <span>·</span> <kbd>G</kbd> Return cue / leave match<br />
+        Click the scene to look around · Walk around the table to change your shot angle
+      </div> : joined && !poolOpen && <div className="help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move <span>·</span>
         <kbd>Space</kbd> Jump <span>·</span> Left / Right click Punch <span>·</span> <kbd>F</kbd> Alternate <span>·</span> <kbd>E</kbd> Use / sit<br />
         {viewMode === 'first-person' ? 'Click the scene to look around · Esc to release mouse · GIFs to react' : 'Click the scene to play · GIFs to react'}</div>}
       {/* Seat and fridge prompts share one column so they never overlap. */}
-      {joined && <div className="hud-prompts">
+      {joined && !poolOpen && <div className="hud-prompts">
         {seatPrompt && deskPanel === null && <div className="seat-hint" role="status">{seatPrompt}</div>}
         <InteractionPrompt />
       </div>}
@@ -178,7 +191,7 @@ export default function App() {
           <AppearanceEditor value={appearance} onChange={changeAppearance} />
           </div>
         </div>
-      ) : <GIFPicker />}
+      ) : !poolOpen && <GIFPicker />}
     </main>
   )
 }

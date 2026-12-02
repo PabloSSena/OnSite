@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { walkUntilSent } from './helpers'
-import { blocked, colliders, furniture, maxFeetHeight, monitors, stepPhysics, supported, verticalStep, walls, WORLD_LIMIT, type Box, type PhysicsState } from '../src/world'
+import { blocked, colliders, furniture, maxFeetHeight, monitors, poolCollider, stepPhysics, supported, verticalStep, walls, WORLD_LIMIT, type Box, type PhysicsState } from '../src/world'
 
 function advance(state: PhysicsState, frames: number, dx = 0, dz = 0, jump = false) {
   for (let frame = 0; frame < frames; frame++) {
@@ -70,7 +70,7 @@ test('vertical sweep catches thin tops and undersides, with no mid-air jump', ()
   expect(stepPhysics(midair, 0, 0, 1 / 60, true)).toEqual(stepPhysics(midair, 0, 0, 1 / 60))
   expect(blocked(-5, -12.25, 0.84)).toBe(true)
   expect(blocked(-5, -12.25, 1.48)).toBe(false)
-  expect(colliders).toEqual([...walls, ...furniture, ...monitors])
+  expect(colliders).toEqual([...walls, ...furniture, ...monitors, poolCollider])
   expect(monitors).toHaveLength(10)
   expect(blocked(NaN, 0)).toBe(true)
   expect(blocked(0, Infinity)).toBe(true)

@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "smoke": "node scripts/smoke.mjs",
+    "smoke:pool": "node scripts/pool-smoke.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {
