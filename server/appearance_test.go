@@ -92,6 +92,21 @@ func TestAppearanceJoinAndLiveBroadcast(t *testing.T) {
 	}
 }
 
+func TestHairChoices(t *testing.T) {
+	for _, hair := range []string{"short", "buzz", "side-part", "quiff", "curly", "afro", "bob", "long", "ponytail", "bun", "braids", "none"} {
+		t.Run(hair, func(t *testing.T) {
+			for _, hat := range []string{"none", "beanie", "cap", "engineer", "cowboy", "feather"} {
+				selected := defaultAppearance("#72baff")
+				selected.Hair, selected.Hat = hair, hat
+				raw, _ := json.Marshal(selected)
+				if got, ok := parseAppearance(raw); !ok || got != selected {
+					t.Fatalf("hair %s with hat %s must round-trip", hair, hat)
+				}
+			}
+		})
+	}
+}
+
 func TestHatChoices(t *testing.T) {
 	for _, hat := range []string{"none", "beanie", "cap", "engineer", "cowboy", "feather"} {
 		t.Run(hat, func(t *testing.T) {

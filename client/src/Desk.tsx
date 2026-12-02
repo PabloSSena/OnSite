@@ -8,6 +8,7 @@ import { localPlayer } from './network'
 import { box, deskChairs, desks, deskTables, monitors } from './world'
 import './desks.css'
 import { DESK_PARTS, selectDeskPart, useDeskEditing } from './deskEditing'
+import { useI18n } from './i18n'
 
 // Desktop-relative slots: back left, front left, front right.
 const slots: [number, number][] = [[-1.0, -0.4], [-0.95, 0.35], [0.85, 0.35]]
@@ -15,11 +16,12 @@ const SURFACE = 0.84
 const ANNOTATION_RANGE = 6
 
 function Poster({ url, owner }: { url: string; owner: string }) {
+  const { t } = useI18n()
   const [failed, setFailed] = useState(false)
   useEffect(() => setFailed(false), [url])
-  return <div className="desk-poster" aria-label={`${owner}'s desk poster`}>
-    {failed ? <span>Poster unavailable</span> :
-      <img src={url} alt={`${owner}'s poster`} referrerPolicy="no-referrer" onError={() => setFailed(true)} />}
+  return <div className="desk-poster" aria-label={t("{name}'s desk poster", { name: owner })}>
+    {failed ? <span>{t('Poster unavailable')}</span> :
+      <img src={url} alt={t("{name}'s poster", { name: owner })} referrerPolicy="no-referrer" onError={() => setFailed(true)} />}
   </div>
 }
 
@@ -33,6 +35,7 @@ function StickyNote({ text, author, index }: { text: string; author: string; ind
 }
 
 export default function DeskView({ index, desk, annotations }: { index: number; desk?: Desk; annotations: boolean }) {
+  const { t, language } = useI18n()
   const editing = useDeskEditing(s => s.desk === index)
   const part = useDeskEditing(s => s.desk === index ? s.part : null)
   const [x, z] = desks[index]
@@ -50,7 +53,7 @@ export default function DeskView({ index, desk, annotations }: { index: number; 
     return () => { current = false }
   }, [wallpaperURL])
   const wallpaper = image && image.url === wallpaperURL ? image.element : null
-  const screen = useMemo(() => screenTexture(style, owner, wallpaper), [styleKey, owner, wallpaper])
+  const screen = useMemo(() => screenTexture(style, owner, wallpaper, language), [styleKey, owner, wallpaper, language])
   const plate = useMemo(() => style ? plateTexture(style.plate) : null, [styleKey])
   useEffect(() => () => screen.dispose(), [screen])
   useEffect(() => () => plate?.dispose(), [plate])
@@ -81,9 +84,9 @@ export default function DeskView({ index, desk, annotations }: { index: number; 
     <Block data={monitors[index]} />
     <group position={[x, 0, z]}>
       {annotations && editing && DESK_PARTS.map(item => <Html key={item.id} position={[...item.position]} center zIndexRange={[4, 3]}>
-        <button type="button" className="desk-hotspot" aria-label={`Edit ${item.label.toLowerCase()}`}
-          title={item.label} aria-pressed={part === item.id} onClick={() => selectDeskPart(item.id)}>
-          <span aria-hidden="true">+</span><span className="desk-hotspot-label">{item.label}</span>
+        <button type="button" className="desk-hotspot" aria-label={t('Edit {name}', { name: t(item.label).toLowerCase() })}
+          title={t(item.label)} aria-pressed={part === item.id} onClick={() => selectDeskPart(item.id)}>
+          <span aria-hidden="true">+</span><span className="desk-hotspot-label">{t(item.label)}</span>
         </button>
       </Html>)}
       <Block data={box(0, 0.93, -0.25, 0.08, 0.3, 0.08, '#384f50')} />

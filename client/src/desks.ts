@@ -1,6 +1,7 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { CLOTHING_COLORS } from './appearance'
 import { validGIFURL } from './gif'
+import { translate, type Language } from './i18n'
 
 // Keep these lists aligned with server/desks.go.
 export const DESK_TOPS = [
@@ -213,7 +214,7 @@ function drawCover(ctx: CanvasRenderingContext2D, image: HTMLImageElement, w: nu
 // 512 px wide keeps text readable from behind the chair in first person and
 // downsizes any custom image, bounding GPU memory per desk.
 const SCREEN_W = 512, SCREEN_H = 266
-export function screenTexture(style: DeskStyle | null, ownerName: string, image: HTMLImageElement | null = null) {
+export function screenTexture(style: DeskStyle | null, ownerName: string, image: HTMLImageElement | null = null, language: Language = 'en') {
   return canvasTexture(SCREEN_W, SCREEN_H, ctx => {
     if (!style) {
       ctx.fillStyle = '#20303a'
@@ -221,9 +222,9 @@ export function screenTexture(style: DeskStyle | null, ownerName: string, image:
       ctx.fillStyle = '#9fb6c2'
       ctx.textAlign = 'center'
       ctx.font = font(44)
-      ctx.fillText('Free desk', SCREEN_W / 2, 120)
+      ctx.fillText(translate('Free desk', language), SCREEN_W / 2, 120)
       ctx.font = font(30)
-      ctx.fillText('Press E to claim', SCREEN_W / 2, 170)
+      ctx.fillText(translate('Press E to claim', language), SCREEN_W / 2, 170, SCREEN_W - 36)
       return
     }
     if (image) drawCover(ctx, image, SCREEN_W, SCREEN_H)
