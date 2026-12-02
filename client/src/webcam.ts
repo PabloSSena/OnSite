@@ -148,7 +148,10 @@ export function startWebcams() {
     } catch (error) {
       if (!disposed && token === generation) useWebcam.setState({
         pending: false,
-        error: error instanceof Error ? error.message : 'Could not access your webcam.',
+        error: error instanceof DOMException && (error.name === 'NotAllowedError' || error.name === 'SecurityError')
+          ? 'Camera permission denied. Allow camera access in your browser, then try again.'
+          : error instanceof Error && error.message === 'Webcams require HTTPS or localhost and a supported browser.'
+            ? error.message : 'Could not access your webcam.',
       })
     }
   }

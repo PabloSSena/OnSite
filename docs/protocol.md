@@ -47,8 +47,99 @@ Server → client:
   Only delivered to the specified recipient through its bounded writer queue.
 
 `Player`: `{id, name, color, appearance, x, y, z, punch, punchLeft, speaking, rotation, animation, voice, camera, holding, drink}`.
-`holding` is `none` or `beer`.
-`World`: `{fridgeOpen}`.
+`holding` is `none`, `beer`, or `cue`.
+`World`: `{fridgeOpen, pool}`.
+
+### Office Lounge 8-ball
+
+The oak table is centered at `(-5.3, -2.5)` and replaces the lounge ottoman.
+The collision footprint is 2.6 by 4.8 units; the felt is 2.2 by 4.4.
+Ball positions are local to the table (world X/Z minus its center); radius is .057.
+The client opens non-modal controls with E near a rail. Joining takes a cue and
+closes the panel: the cue is visible in the player's right hand in first person,
+to other players, and in mirrors. WASD and normal mouse look remain available
+while carrying it, including while waiting for a turn or watching balls roll.
+At the table, E lines up a shot from the player's current standing position.
+Only the open aiming panel pauses movement. **Walk with cue** resumes walking
+and mouse capture without relinquishing the seat; Escape also closes the panel.
+An accepted shot closes the panel again. G returns the cue via `pool/leave`.
+Click/tap the felt to aim or preview cue placement; sliders fine-tune aim, power,
+and placement. Shots and placements require their explicit confirmation buttons.
+
+Client → server: `{"type":"pool","action":...}`:
+
+- `join`: take an empty seat and set the sender's `holding` to `cue`, at most two;
+  the second join starts the rack. Holding a beer rejects the join rather than
+  silently replacing it. Taking a beer while holding a cue is likewise rejected.
+- `leave`: relinquish your seat from anywhere. Resets the rack and retains the other
+  player in the first seat, waiting for a new opponent. Returns only the departing
+  player's cue (`holding: "none"`); the remaining participant keeps their cue.
+- `shoot`: `angle` (radians, -π through π), `power` (.05 through 1). Angle zero
+  points toward local -Z; positive angles point toward +X. Requires your turn,
+  two players, phase `aiming`, a held cue, and no pending ball in hand.
+  The direction must be within 12° of the line from the sender's accepted standing
+  position through the cue ball (plus .01 radians validation tolerance). This is
+  validated server-side: changing to the opposite shot requires walking around the
+  table, not just rotating a full-circle slider. The client resets aim from the
+  current stance each time the panel opens and clamps fine adjustments to ±12°.
+  The sender must be 0.9–2.05 units from the cue ball, giving the cue and both arms
+  a physically reachable pose. Walk along the rail or step back to adjust reach.
+- `place`: `x`, `z` (local table coordinates). Requires your turn and ball in hand.
+  Must be inside cushions, clear of pockets and other balls.
+- `rematch`: either participant, only after a finished game. Resets groups, balls,
+  turn, winner, and shot counter. First seat breaks again.
+
+All except `leave` require the sender's accepted position within 1.25 units of the
+rectangular table footprint, feet Y below .2, and not sitting. Identity comes from
+the connection, never a supplied player ID. At most ten pool attempts per second
+per peer. Invalid actions never mutate the match; some return
+`{"type":"pool-error","text":"..."}` only to the sender through the writer queue.
+No client positions, pocket results, or wins are trusted.
+Carrying a cue suppresses right-hand punches; movement packets cannot replace
+the server-owned equipment. There is no additional inventory or cue persistence.
+
+Shared aiming: `pool/aim` takes `angle` and uses a separate per-peer 80 ms throttle
+(the client publishes every 150 ms while lining up). Only the current participant
+with a cue, valid stance, and no ball in hand may publish it. `pool/aim-stop` clears
+only the sender's own aiming pose; it cannot cancel an active stroke. Aim updates
+do not consume the shot/seat action throttle.
+
+`world.pool.aim` is null or `{player, angle, x, z, stroke, power}`. The anchor is in
+table-local coordinates. `stroke` is zero while lining up; an accepted shot sets
+it to .6 seconds remaining, then the hub decreases it on room ticks and clears it.
+The anchor stays at the original cue-ball position during the stroke, not attached
+to the rolling ball. Idle aiming expires after .75 seconds without refresh and is
+cancelled by accepted walking/seating/jumping movement. Leaving resets it too.
+Every office occupant receives this state through ordinary welcome/snapshot
+messages. No match seat, Watch game action, or open panel is needed to see the
+world-space cue, leaning/arm pose, pullback, strike, and follow-through. The aiming
+guide line remains private to the active player's aiming view.
+
+Every welcome/snapshot includes `world.pool`:
+`{players: string[], balls: {n, x, z, pocketed}[], turn: 0|1, groups: [string,string],
+phase: "waiting"|"aiming"|"rolling"|"finished", winner: string, message: string,
+ballInHand: boolean, shot: number, aim: null|{player, angle, x, z, stroke, power}}`.
+Ball zero is always the cue; other entries are
+in rack order (not numerical order). Empty groups mean an open table. Winner is an
+empty string until the game ends. Everyone receives the same state, so spectators
+and late joiners see the live table without taking a seat. The client interpolates
+positions without publishing per-frame React updates.
+
+The hub advances a bounded, fixed 240 Hz planar simulation in twelve substeps on
+each 50 ms room tick: equal-mass ball collisions, friction, six pockets, and cushion
+rebounds. Shots settle at rest or stop at a 22-second simulation safety cap. This
+is casual pool, not a precision billiards simulator: no spin, jump shots, called
+pockets, or tournament break/kitchen rules.
+
+House rules: the first clean object-ball pot assigns groups (including on the
+break). Hit your group first, or the eight only when your group was already clear
+at shot start. On an open table, the eight cannot be the first contact. After contact,
+pot a ball or hit a cushion. No contact, wrong first contact, no cushion/pot, and
+scratches are fouls; opponent gets ball in hand anywhere on the felt. Object balls
+stay down on fouls. Keep the turn only for a clean own-group pot. An early or foul
+eight loses; a clean eight after clearing your group wins. Either participant
+leaving/disconnecting cancels the match and resets the rack; reconnecting has a new
+identity and does not reclaim the seat. Pool state is not persisted.
 
 ### World interactions
 
@@ -78,7 +169,7 @@ Exactly 14 fields, at most 1,024 JSON bytes:
 
 - `top`: `tee`, `hoodie`, or `jacket`.
 - `bottom`: `trousers` or `shorts`; `shoes`: `boots` or `sneakers`.
-- `hair`: `short`, `bob`, or `none`.
+- `hair`: `short`, `buzz`, `side-part`, `quiff`, `curly`, `afro`, `bob`, `long`, `ponytail`, `bun`, `braids`, or `none`. All styles are available to every character.
 - `hat`: `none`, `beanie`, `cap`, `engineer` (hard hat), `cowboy`, or `feather` (feather headband).
 - `face`: `smile`, `neutral`, or `surprised`; `backpack`: boolean.
 - `topColor`, `bottomColor`, `shoeColor`, `hatColor`, `backpackColor`: one of

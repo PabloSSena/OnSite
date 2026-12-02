@@ -2,6 +2,7 @@ import type { RefObject } from 'react'
 import type { Group } from 'three'
 import { Block, Furnishing } from './Blocks'
 import DeskView from './Desk'
+import PoolTable from './PoolTable'
 import { useNetwork } from './network'
 import { box, desks, planters, sharedFurniture, trees, walls, type Box } from './world'
 
@@ -62,6 +63,7 @@ export function OfficeWorld({ obstacles, annotations }: { obstacles: RefObject<G
     <group ref={obstacles}>
       {walls.map((data, i) => <Block key={`wall${i}`} data={data} />)}
       {sharedFurniture.map((data, i) => <Furnishing key={`furniture${i}`} data={data} />)}
+      <PoolTable />
       {desks.map((_, i) => <DeskView key={`desk${i}`} index={i}
         desk={deskState.find(d => d.id === i)} annotations={annotations} />)}
     </group>

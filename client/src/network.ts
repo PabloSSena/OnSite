@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { validGIFURL } from './gif'
 import { loadAppearance, parseAppearance, type Appearance } from './appearance'
 import { deskToken, parseDesks, type Desk } from './desks'
+import { receivePool, usePool, type PoolGame } from './pool'
 
 export type Animation = 'idle' | 'walk' | 'sit'
 export type Player = {
@@ -22,8 +23,9 @@ export type Player = {
   holding: Holding
   drink: number
 }
-export type Holding = 'none' | 'beer'
-export type World = { fridgeOpen: boolean }
+export type Holding = 'none' | 'beer' | 'cue'
+const acceptedHolding = (holding: Holding): Holding => holding === 'beer' || holding === 'cue' ? holding : 'none'
+export type World = { fridgeOpen: boolean; pool?: PoolGame }
 export type VideoSignal = { type: 'camera-signal'; from: string; session: string; kind: 'offer' | 'answer'; sdp: string }
 const videoSignalListeners = new Set<(signal: VideoSignal) => void>()
 export function onVideoSignal(listener: (signal: VideoSignal) => void) {
@@ -49,6 +51,7 @@ type ServerMessage =
   | { type: 'correction'; player: Player }
   | { type: 'gif'; id: string; url: string }
   | { type: 'desks'; desks: unknown; mine: number | null }
+  | { type: 'pool-error'; text: string }
 
 type State = {
   id: string | null
@@ -69,7 +72,7 @@ export const localPlayer = {
   x: 0, y: 0, z: 6, punch: 0, punchLeft: 0, speaking: 0, rotation: 0, drink: 0,
   animation: 'idle' as Animation, holding: 'none' as Holding,
 }
-const fromServer = (p: Player) => ({ ...p, punchLeft: p.punchLeft ?? 0, holding: p.holding === 'beer' ? 'beer' as const : 'none' as const, drink: p.drink ?? 0 })
+const fromServer = (p: Player) => ({ ...p, punchLeft: p.punchLeft ?? 0, holding: acceptedHolding(p.holding), drink: p.drink ?? 0 })
 let socket: WebSocket | null = null
 
 export function send(message: object) {
@@ -106,6 +109,7 @@ export function connect(name: string, getAppearance?: () => Appearance): () => v
           signalListeners.forEach(listener => listener(msg))
           break
         case 'welcome': {
+          usePool.setState({ game: msg.world?.pool ?? null, open: false, error: '' })
           attempt = 0
           const me = msg.players.find(p => p.id === msg.id)
           if (me) Object.assign(localPlayer, fromServer(me))
@@ -117,12 +121,13 @@ export function connect(name: string, getAppearance?: () => Appearance): () => v
           break
         }
         case 'snapshot': {
+          receivePool(msg.world?.pool ?? null)
           const { id } = useNetwork.getState()
           const me = msg.players.find(p => p.id === id)
           // Interactions are server-approved: adopt the accepted hands, keep local motion.
           if (me) {
-            localPlayer.holding = me.holding === 'beer' ? 'beer' : 'none'
-            if (localPlayer.holding === 'none') localPlayer.drink = 0
+            localPlayer.holding = acceptedHolding(me.holding)
+            if (localPlayer.holding !== 'beer') localPlayer.drink = 0
           }
           useNetwork.setState({
             players: Object.fromEntries(msg.players.map(p => [p.id, p])),
@@ -130,6 +135,9 @@ export function connect(name: string, getAppearance?: () => Appearance): () => v
           })
           break
         }
+        case 'pool-error':
+          usePool.setState({ error: msg.text })
+          break
         case 'join':
           useNetwork.setState(s => ({ players: { ...s.players, [msg.player.id]: msg.player } }))
           break
@@ -163,6 +171,7 @@ export function connect(name: string, getAppearance?: () => Appearance): () => v
     ws.onerror = () => ws.close()
     ws.onclose = () => {
       if (stopped) return
+      usePool.setState({ game: null, open: false, near: false, error: '' })
       localPlayer.holding = 'none'
       localPlayer.drink = 0
       useNetwork.setState({ id: null, players: {}, gifs: {}, desks: [], myDesk: null, fridgeOpen: false, status: 'reconnecting' })
@@ -171,6 +180,7 @@ export function connect(name: string, getAppearance?: () => Appearance): () => v
   }
   open()
   return () => {
+    usePool.setState({ game: null, open: false, near: false, error: '' })
     stopped = true
     clearTimeout(retry)
     if (current) {

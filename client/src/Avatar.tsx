@@ -11,6 +11,9 @@ import { defaultAppearance } from './appearance'
 import { advanceMouth, speechHeadOffset } from './speechMotion'
 import { BEER_GRIP, beerArmPose, firstPersonBeerPose } from './beerMotion'
 import AvatarHat from './AvatarHat'
+import PoolCue from './PoolCue'
+import { poolArmPose, poolVisual } from './poolPose'
+import AvatarHair from './AvatarHair'
 import { BODY_DEPTH, BODY_DROP, HAT_SCALE, HEAD_CENTER, MOUTH, seatedShape, SHOULDER, triangleBodyShape, UPPER_ARM } from './avatarShape'
 
 const ink = '#25333e'
@@ -34,19 +37,22 @@ export default function Avatar({ player, local = false, firstPerson = false, pre
   const legs = useRef<(THREE.Group | null)[]>([])
   const shoulders = useRef<(THREE.Group | null)[]>([])
   const elbows = useRef<(THREE.Group | null)[]>([])
+  const handMeshes = useRef<(THREE.Mesh | null)[]>([])
   const bottle = useRef<THREE.Group>(null!)
+  const cue = useRef<THREE.Group>(null!)
   const target = useRef(new THREE.Quaternion())
   const euler = useRef(new THREE.Euler())
   const mouthTarget = useRef(new THREE.Vector3())
   const previous = useRef(new THREE.Vector3(player.x, player.y ?? 0, player.z))
   const motion = useRef(createMotion())
   const sitBlend = useRef(0)
-  const waveBlend = useRef(1)
+  const legsHidden = useRef(false)
   const seatHip = useRef(STANDING_HIP)
   const shape = useMemo(triangleBodyShape, [])
   const seed = [...player.id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 23
 
   useLayoutEffect(() => {
+    legsHidden.current = false
     root.current.traverse(object => object.layers.set(firstPerson ? 1 : 0))
     // Keep the head, hat and body in the mirror, but not inside our own camera.
     if (firstPerson) {
@@ -72,8 +78,17 @@ export default function Avatar({ player, local = false, firstPerson = false, pre
       root.current.position.y = THREE.MathUtils.lerp(root.current.position.y, p.y ?? 0, alpha)
       root.current.position.z = THREE.MathUtils.lerp(root.current.position.z, p.z, alpha)
     }
+    const poolAim = !preview && p.holding === 'cue' && poolVisual.pose?.player === player.id ? poolVisual.pose : null
     target.current.setFromEuler(euler.current.set(0, p.rotation, 0))
-    root.current.quaternion.slerp(target.current, alpha)
+    if (poolAim) {
+      root.current.position.set(p.x, p.y ?? 0, p.z)
+      root.current.quaternion.copy(poolAim.rootRotation)
+    } else root.current.quaternion.slerp(target.current, alpha)
+    const hideLegs = firstPerson && !!poolAim
+    if (hideLegs !== legsHidden.current) {
+      for (const leg of legs.current) leg?.traverse(object => object.layers.set(hideLegs ? 1 : 0))
+      legsHidden.current = hideLegs
+    }
     const distance = Math.hypot(root.current.position.x - previous.current.x, root.current.position.z - previous.current.z)
     const state = advanceMotion(motion.current, distance, supported(p), p.animation === 'walk', dt)
     previous.current.copy(root.current.position)
@@ -86,23 +101,28 @@ export default function Avatar({ player, local = false, firstPerson = false, pre
     hips.current.position.y = standingHip + (seatHip.current + breathing - standingHip) * sit
     const seated = seatedShape(sit)
     torso.current.position.y = seated.drop
+    torso.current.position.z = 0
     body.current.scale.y = seated.height
     const holding = !preview && p.holding === 'beer'
+    const carryingCue = !preview && p.holding === 'cue'
     const sip = holding ? sipLift(p.drink ?? 0, SIP_DURATION) : 0
     head.current.position.y = HEAD_CENTER.y - seated.upperOffset
       + speechHeadOffset(opening, clock.elapsedTime + seed, sip)
-    const punch = holding ? 0 : punchExtension(p.punch ?? 0)
+    const punch = holding || carryingCue ? 0 : punchExtension(p.punch ?? 0)
     const punchLeft = punchExtension(p.punchLeft ?? 0)
     const twist = punch - punchLeft
     torso.current.rotation.set(-stride * 0.035 - Math.max(punch, punchLeft) * 0.03,
       -twist * 0.08, Math.cos(state.phase) * stride * 0.015)
     head.current.rotation.set(Math.sin(clock.elapsedTime * 1.7 + seed) * 0.015, twist * 0.08,
       0.12 - Math.cos(state.phase) * stride * 0.015)
+    if (poolAim) {
+      torso.current.position.copy(poolAim.torsoLocal).sub(hips.current.position)
+      torso.current.quaternion.copy(poolAim.torsoRotation)
+      head.current.position.y -= .05
+      head.current.rotation.set(-.1, 0, .04)
+    }
     const blink = (clock.elapsedTime + seed) % 4.6
     eyes.current.scale.y = blink > 4.42 ? 0.12 : 1
-    // A gentle hello is the idle pose, not an override of an action.
-    const waveTarget = p.animation === 'idle' && !holding && !punch && !punchLeft && state.grounded ? 1 : 0
-    waveBlend.current += (waveTarget - waveBlend.current) * (1 - Math.exp(-10 * dt))
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? -1 : 1
       const step = Math.sin(state.phase + i * Math.PI) * stride
@@ -112,6 +132,18 @@ export default function Avatar({ player, local = false, firstPerson = false, pre
       const hit = i === 1 ? punch : punchLeft
       const shoulder = shoulders.current[i]!
       shoulder.position.y = SHOULDER.y - seated.upperOffset
+      if (handMeshes.current[i]) handMeshes.current[i]!.visible = !poolAim
+      if (poolAim) {
+        const pose = poolArmPose(shoulder.position, poolAim.armTargets[i])
+        shoulder.rotation.copy(pose.shoulder)
+        elbows.current[i]!.rotation.set(pose.elbow, 0, 0)
+        continue
+      }
+      if (i === 1 && carryingCue) {
+        shoulder.rotation.set(.15 + swing * .1, 0, .16)
+        elbows.current[i]!.rotation.set(.9, 0, 0)
+        continue
+      }
       if (i === 1 && holding) {
         const mouth = mouthTarget.current.copy(MOUTH)
           .applyQuaternion(head.current.quaternion).add(head.current.position)
@@ -121,13 +153,12 @@ export default function Avatar({ player, local = false, firstPerson = false, pre
         bottle.current.quaternion.copy(pose.bottle)
         continue
       }
-      const wave = i === 0 ? waveBlend.current : 0
       shoulder.rotation.set(swing * (1 - hit) + hit * 1.55, 0,
-        side * (0.32 + state.air * 0.2 + wave * 1.65), 'XYZ')
-      elbows.current[i]!.rotation.set(-0.18 * (1 - hit), 0,
-        side * wave * (0.55 + Math.sin(clock.elapsedTime * 2.8 + seed) * 0.12))
+        side * (0.32 + state.air * 0.2), 'XYZ')
+      elbows.current[i]!.rotation.set(-0.18 * (1 - hit), 0, 0)
     }
     bottle.current.visible = holding
+    cue.current.visible = carryingCue && !poolAim
   })
 
   return (
@@ -181,27 +212,7 @@ export default function Avatar({ player, local = false, firstPerson = false, pre
             </mesh>
             {/* All existing hats and hair use one fitted head-local coordinate system. */}
             <group scale={[...HAT_SCALE]} name="head-accessories">
-              {appearance.hair !== 'none' && <group>
-                <mesh position={[0, 0.025, 0]} scale={[1.05, 1, 0.98]} castShadow>
-                  <sphereGeometry args={[0.24, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-                  <meshStandardMaterial color={appearance.hairColor} roughness={1} />
-                </mesh>
-                {appearance.hair === 'short' ? (appearance.hat === 'none' || appearance.hat === 'feather') &&
-                  [-1, 0, 1].map(side => <mesh key={side}
-                    position={[side * 0.085, 0.19, -0.12]} rotation={[0.15, 0, side * -0.2]} castShadow>
-                    <boxGeometry args={[0.075, 0.09, 0.1]} />
-                    <meshStandardMaterial color={appearance.hairColor} roughness={1} />
-                  </mesh>) : <group>
-                    {[-1, 1].map(side => <mesh key={side} position={[side * 0.205, -0.025, 0.015]} castShadow>
-                      <capsuleGeometry args={[0.07, 0.18, 4, 12]} />
-                      <meshStandardMaterial color={appearance.hairColor} roughness={1} />
-                    </mesh>)}
-                    <mesh position={[0, -0.025, 0.17]} castShadow>
-                      <boxGeometry args={[0.34, 0.28, 0.1]} />
-                      <meshStandardMaterial color={appearance.hairColor} roughness={1} />
-                    </mesh>
-                  </group>}
-              </group>}
+              <AvatarHair style={appearance.hair} color={appearance.hairColor} hat={appearance.hat} />
               <AvatarHat style={appearance.hat} color={appearance.hatColor} />
             </group>
             <group ref={eyes} position={[0, -0.060, -0.181]}>
@@ -232,13 +243,16 @@ export default function Avatar({ player, local = false, firstPerson = false, pre
                   <capsuleGeometry args={[0.035, 0.22, 5, 12]} />
                   <meshStandardMaterial color={appearance.top === 'tee' ? skin : appearance.topColor} roughness={0.9} />
                 </mesh>
-                <mesh position={[0, -BEER_GRIP, 0]} castShadow>
+                <mesh ref={node => { handMeshes.current[i] = node }} position={[0, -BEER_GRIP, 0]} castShadow>
                   <sphereGeometry args={[0.048, 16, 12]} />
                   <meshStandardMaterial color={skin} roughness={0.9} />
                 </mesh>
                 {/* Mounted even when hidden so first-person/mirror layers stay correct. */}
                 {side === 1 && <group ref={bottle} position={[0, -BEER_GRIP, 0]} visible={false}>
                   <BeerBottle />
+                </group>}
+                {side === 1 && <group ref={cue} position={[0, -BEER_GRIP, 0]} rotation={[-1.05, 0, -.12]} visible={false}>
+                  <PoolCue />
                 </group>}
               </group>
             </group>
@@ -257,6 +271,7 @@ export function FirstPersonFists() {
   const root = useRef<THREE.Group>(null!)
   const hands = useRef<(THREE.Group | null)[]>([])
   const bottle = useRef<THREE.Group>(null!)
+  const cue = useRef<THREE.Group>(null!)
   const previous = useRef(new THREE.Vector3(localPlayer.x, localPlayer.y, localPlayer.z))
   const motion = useRef(createMotion())
   const player = useNetwork(s => s.id ? s.players[s.id] : undefined)
@@ -275,13 +290,17 @@ export function FirstPersonFists() {
     const state = advanceMotion(motion.current, distance, supported(localPlayer), localPlayer.animation === 'walk', delta)
     previous.current.set(localPlayer.x, localPlayer.y, localPlayer.z)
     const holding = localPlayer.holding === 'beer'
+    const carryingCue = localPlayer.holding === 'cue'
     const sip = holding ? sipLift(localPlayer.drink, SIP_DURATION) : 0
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? -1 : 1
-      const punch = i === 1 && holding ? 0 : punchExtension(i === 1 ? localPlayer.punch : localPlayer.punchLeft)
+      const punch = i === 1 && (holding || carryingCue) ? 0 : punchExtension(i === 1 ? localPlayer.punch : localPlayer.punchLeft)
       const sway = Math.sin(state.phase + i * Math.PI) * state.stride * 0.012 * (1 - state.air)
       const bob = sway - state.landing * 0.025 + Math.sin(clock.elapsedTime * 1.7) * 0.003
-      if (i === 1 && holding) {
+      if (i === 1 && carryingCue) {
+        hands.current[i]!.position.set(.26, -.26 + bob, -.52)
+        hands.current[i]!.rotation.set(0, 0, -.1)
+      } else if (i === 1 && holding) {
         const pose = firstPersonBeerPose(sip)
         hands.current[i]!.position.copy(pose.position)
         hands.current[i]!.position.y += bob * (1 - sip)
@@ -293,6 +312,7 @@ export function FirstPersonFists() {
       }
     }
     bottle.current.visible = holding
+    cue.current.visible = carryingCue
   })
   return (
     <group ref={root}>
@@ -300,6 +320,9 @@ export function FirstPersonFists() {
         <group key={side} ref={node => { hands.current[i] = node }}>
           {side === 1 && <group ref={bottle} position={[0, 0.06, -0.01]} visible={false}>
             <BeerBottle overlay />
+          </group>}
+          {side === 1 && <group ref={cue} rotation={[-.25, 0, -.3]} visible={false}>
+            <PoolCue overlay />
           </group>}
           <mesh rotation={[Math.PI / 2, 0, 0]} renderOrder={10}>
             <capsuleGeometry args={[0.048, 0.035, 5, 12]} />

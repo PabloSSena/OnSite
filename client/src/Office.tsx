@@ -14,6 +14,7 @@ import WorldCameras from './WorldCameras'
 import { localSpeechLevel } from './voice'
 import DeskInspectionCamera from './DeskInspectionCamera'
 import { useDeskEditing } from './deskEditing'
+import { closePool, nearPool, openPool, POOL_FELT_Y, POOL_X, POOL_Z, usePool } from './pool'
 
 export type ViewMode = 'third-person' | 'first-person'
 
@@ -92,6 +93,8 @@ function Controller({ obstacles, viewMode, focusDesk }: {
   }, [focusDesk, viewMode, camera, gl])
   useEffect(() => {
     const punch = (e: PointerEvent) => {
+      if (localPlayer.holding === 'cue') return
+      if (usePool.getState().open) return
       if (document.querySelector('dialog[open]') || document.activeElement?.closest('input, textarea, select, button, [contenteditable="true"]')) return
       if (viewMode === 'third-person' || document.pointerLockElement === gl.domElement) {
         if (e.button === 0) actions.current.left = true
@@ -114,6 +117,7 @@ function Controller({ obstacles, viewMode, focusDesk }: {
     const canvas = gl.domElement
     look.current = { yaw: localPlayer.rotation, pitch: 0 }
     const lock = (e: MouseEvent) => {
+      if (usePool.getState().open) return
       if (e.button !== 0 || document.querySelector('dialog[open]') ||
         document.activeElement?.closest('input, textarea, button, [contenteditable="true"]')) return
       if (useNetwork.getState().status !== 'online' || document.pointerLockElement === canvas) return
@@ -121,6 +125,7 @@ function Controller({ obstacles, viewMode, focusDesk }: {
       canvas.requestPointerLock()?.catch(() => {})
     }
     const mouse = (e: MouseEvent) => {
+      if (usePool.getState().open) return
       if (document.pointerLockElement !== canvas) return
       look.current.yaw = THREE.MathUtils.euclideanModulo(look.current.yaw - e.movementX * 0.002 + Math.PI, Math.PI * 2) - Math.PI
       look.current.pitch = THREE.MathUtils.clamp(look.current.pitch - e.movementY * 0.002, -Math.PI / 2 + 0.05, Math.PI / 2 - 0.05)
@@ -150,7 +155,14 @@ function Controller({ obstacles, viewMode, focusDesk }: {
   }, [viewMode, gl])
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      if (usePool.getState().open) return
       if (document.querySelector('dialog[open]') || (e.target as HTMLElement).closest('input, textarea, select, button, [contenteditable="true"]')) return
+      if (e.code === 'KeyE' && usePool.getState().near && !e.repeat) {
+        e.preventDefault()
+        openPool(localPlayer.x, localPlayer.z)
+        if (document.pointerLockElement) document.exitPointerLock()
+        return
+      }
       if (e.code === 'Space' || e.code === 'KeyF') {
         e.preventDefault()
         if (!e.repeat) {
@@ -200,6 +212,8 @@ function Controller({ obstacles, viewMode, focusDesk }: {
     const k = keys.current
     let dx = Number(k.has('KeyD') || k.has('ArrowRight')) - Number(k.has('KeyA') || k.has('ArrowLeft'))
     let dz = Number(k.has('KeyS') || k.has('ArrowDown')) - Number(k.has('KeyW') || k.has('ArrowUp'))
+    const poolOpen = usePool.getState().open
+    if (poolOpen) { dx = 0; dz = 0; k.clear() }
     if (viewMode === 'first-person') {
       if (document.pointerLockElement !== gl.domElement) {
         dx = 0
@@ -213,7 +227,7 @@ function Controller({ obstacles, viewMode, focusDesk }: {
     const moving = Math.hypot(dx, dz)
     const online = useNetwork.getState().status === 'online'
     localPlayer.speaking = online ? localSpeechLevel() : 0
-    const active = online && (viewMode === 'third-person' || document.pointerLockElement === gl.domElement)
+    const active = online && !poolOpen && (viewMode === 'third-person' || document.pointerLockElement === gl.domElement)
     const action = actions.current
     action.leftCooldown = Math.max(0, action.leftCooldown - dt)
     action.rightCooldown = Math.max(0, action.rightCooldown - dt)
@@ -225,22 +239,27 @@ function Controller({ obstacles, viewMode, focusDesk }: {
       action.leftCooldown = 0.45
     }
     const holding = localPlayer.holding === 'beer'
+    const carryingCue = localPlayer.holding === 'cue'
     // The right hand holds the bottle, so it cannot punch.
-    if (active && !holding && action.right && action.rightCooldown === 0) {
+    if (active && !holding && !carryingCue && action.right && action.rightCooldown === 0) {
       localPlayer.punch = 0.32
       action.rightCooldown = 0.45
     }
     localPlayer.drink = holding ? Math.max(0, localPlayer.drink - dt) : 0
     if (active && holding && action.sip && localPlayer.drink === 0) localPlayer.drink = SIP_DURATION
     if (active && holding && action.drop) send({ type: 'interact', action: 'drop' })
-    // One E for everything, nearest thing first: seated, E stands up; standing within
-    // reach of the fridge, it uses the fridge; otherwise it sits (desk chairs open desks).
+    if (active && carryingCue && action.drop) send({ type: 'pool', action: 'leave' })
+    // One E for everything: use nearby shared objects first, otherwise use a seat.
     const sitting = seating.current
     const reach = online && sitting.phase === 'none' && nearFridge(localPlayer.x, localPlayer.z)
     const fridgeOpen = useNetwork.getState().fridgeOpen
     const press = active && action.interact
+    const poolReach = online && sitting.phase === 'none' && localPlayer.y < .2 && nearPool(localPlayer.x, localPlayer.z)
+    if (usePool.getState().near !== poolReach) usePool.setState({ near: poolReach })
+    if (poolOpen && !poolReach) closePool()
+    if (press && poolReach) openPool(localPlayer.x, localPlayer.z)
     if (press && reach) send({ type: 'interact', action: fridgeAction(fridgeOpen, localPlayer.holding) })
-    const toggleSeat = press && !reach
+    const toggleSeat = press && !reach && !poolReach
     setInteractionHint({ prompt: reach ? fridgePrompt(fridgeOpen, localPlayer.holding) : null, holding: online && holding })
     action.jump = action.left = action.right = action.interact = action.sip = action.drop = false
     if (!online) seating.current = standing()
@@ -297,7 +316,8 @@ function Controller({ obstacles, viewMode, focusDesk }: {
     localPlayer.animation = !online ? 'idle'
       : phase === 'seated' ? 'sit'
         : phase !== 'none' || moving ? 'walk' : 'idle'
-    const nearSeat = online && phase === 'none' && localPlayer.y <= 0.01 && !nearFridge(localPlayer.x, localPlayer.z) ? nearestSeat(localPlayer.x, localPlayer.z) : null
+    const nearSeat = online && phase === 'none' && localPlayer.y <= 0.01 && !poolReach &&
+      !nearFridge(localPlayer.x, localPlayer.z) ? nearestSeat(localPlayer.x, localPlayer.z) : null
     const hint = !online ? null : phase === 'seated' ? 'stand' : nearSeat ? 'sit' : null
     const hintDesk = phase === 'seated' ? deskOfSeat(seating.current.seat) : deskOfSeat(nearSeat)
     const current = useSeatHint.getState()
@@ -319,6 +339,7 @@ function Controller({ obstacles, viewMode, focusDesk }: {
       camera.position.set(localPlayer.x - Math.sin(look.current.yaw) * 0.12,
         1.4 + localPlayer.y + eyeOffset.current, localPlayer.z - Math.cos(look.current.yaw) * 0.12)
       camera.rotation.set(look.current.pitch, look.current.yaw, 0, 'YXZ')
+      if (poolOpen) camera.lookAt(POOL_X, POOL_FELT_Y, POOL_Z)
       return
     }
     const { focus, desired, direction, ray, offset } = math.current
@@ -360,9 +381,15 @@ function Scene({ viewMode, focusDesk }: { viewMode: ViewMode; focusDesk: number 
       {connected && Object.values(players).map(p => <Avatar key={p.id} player={p} local={p.id === id}
         firstPerson={p.id === id && viewMode === 'first-person'} />)}
       <WorldCameras viewMode={viewMode} />
-      {id && viewMode === 'first-person' && editingDesk === null && <FirstPersonFists />}
+      {id && viewMode === 'first-person' && editingDesk === null && <PoolHands />}
     </>
   )
+}
+
+function PoolHands() {
+  const open = usePool(s => s.open)
+  const playing = usePool(s => !!s.game?.aim && s.game.aim.player === useNetwork.getState().id)
+  return open || playing ? null : <FirstPersonFists />
 }
 
 export default function Office({ viewMode, focusDesk }: {

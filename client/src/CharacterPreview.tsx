@@ -3,6 +3,7 @@ import { useId, useRef, type PointerEvent, type RefObject } from 'react'
 import type { Group } from 'three'
 import Avatar from './Avatar'
 import type { Appearance } from './appearance'
+import { useI18n } from './i18n'
 
 type Rotation = { angle: number; pointer: number | null; lastX: number; resumeAt: number }
 
@@ -25,6 +26,7 @@ function Turntable({ appearance, rotation }: { appearance: Appearance; rotation:
 }
 
 export default function CharacterPreview({ appearance }: { appearance: Appearance }) {
+  const { t } = useI18n()
   const hintId = useId()
   const rotation = useRef<Rotation>({ angle: 0, pointer: null, lastX: 0, resumeAt: 0 })
   const finishDrag = (event: PointerEvent<HTMLDivElement>) => {
@@ -36,7 +38,7 @@ export default function CharacterPreview({ appearance }: { appearance: Appearanc
       event.currentTarget.releasePointerCapture(event.pointerId)
     }
   }
-  return <div className="character-preview" role="group" aria-label="Rotating character preview"
+  return <div className="character-preview" role="group" aria-label={t('Rotating character preview')}
     aria-describedby={hintId} tabIndex={0}
     onPointerDown={event => {
       if (event.button !== 0 || rotation.current.pointer !== null) return
@@ -65,6 +67,6 @@ export default function CharacterPreview({ appearance }: { appearance: Appearanc
       <directionalLight position={[-3, 5, -4]} intensity={2} />
       <Turntable appearance={appearance} rotation={rotation} />
     </Canvas>
-    <span className="character-preview-hint" id={hintId}>Drag to rotate · ← → keys</span>
+    <span className="character-preview-hint" id={hintId}>{t('Drag to rotate · ← → keys')}</span>
   </div>
 }

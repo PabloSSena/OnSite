@@ -3,6 +3,9 @@
 ## Behavior
 
 - Choose separate tops, bottoms, shoes, skin, hair, hats, face, and backpack.
+- Hair choices: short, buzz cut, side part, quiff, short curls, afro, bob, long,
+  ponytail, bun, twin braids, or no hair. Every style is available to every character.
+  Hats hide raised hair details; longer sides, tails, and braids remain visible.
 - Hats include an engineer hard hat, cowboy hat, feather headband, beanie, and cap.
   Selecting the engineer hard hat starts with safety yellow; its color remains editable.
   Hats follow head motion, appear in the preview and mirror, and stay hidden from

@@ -8,6 +8,10 @@ export type Box = {
 }
 
 export const WORLD_LIMIT = 23.5
+// Keep in sync with poolX/poolZ in server/pool.go.
+export const POOL_X = -5.3
+export const POOL_Z = -2.5
+export const POOL_FELT_Y = 0.75
 export const PLAYER_RADIUS = 0.35
 export const box = (x: number, y: number, z: number, w: number, h: number, d: number, color: string): Box =>
   ({ position: [x, y, z], size: [w, h, d], color })
@@ -58,7 +62,6 @@ export const sharedFurniture: Box[] = [
   box(-11, 0.275, -2.8, 6, 0.55, 1.5, '#708d77'),
   box(-14, 0.275, -0.5, 1.5, 0.55, 3, '#708d77'),
   table(-9, 0.22, 0, 2.8, 0.44, 1.6, '#b98253'),
-  box(-5, 0.4, 1, 1.5, 0.8, 1.5, '#c38a58'),
   box(10, 0.55, -4.9, 9, 1.1, 1.4, '#718476'),
   fridge,
   table(8.5, 0.48, 0, 3.8, 0.96, 1.7, '#b98253'),
@@ -119,7 +122,8 @@ export const seatAt = (x: number, z: number) => nearestSeat(x, z, 0.3)
 // Screen geometry is shared by rendering and height-aware collision.
 export const monitors: Box[] = desks.map(([x, z]) =>
   box(x, 1.18, z - 0.25, 1.1, 0.6, 0.09, '#384f50'))
-export const colliders = [...walls, ...furniture, ...monitors]
+export const poolCollider = box(POOL_X, (POOL_FELT_Y + .085) / 2, POOL_Z, 2.6, POOL_FELT_Y + .085, 4.8, '#805539')
+export const colliders = [...walls, ...furniture, ...monitors, poolCollider]
 export const playerRadius = PLAYER_RADIUS
 export const playerHeight = 1.55
 export const maxFeetHeight = 3.5
