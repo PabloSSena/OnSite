@@ -7,6 +7,25 @@ import { MIRROR_GIF_LAYER } from './MirrorGIFs'
 // is sRGB gray (~0.216 linear), which darkens reflected skin and clothing.
 export const MIRROR_COLOR = new Color().setRGB(0.5, 0.5, 0.5)
 
+export function createWallMirror() {
+  // PlaneGeometry lies in XY with its normal facing +Z, into the room.
+  const mirror = new Reflector(new PlaneGeometry(3.2, 2.6), {
+    color: MIRROR_COLOR,
+    textureWidth: 1024,
+    textureHeight: 512,
+    // A positive bias admits the dark backing/wall at grazing viewing angles.
+    // Clip exactly at the surface so only objects in front can be reflected.
+    clipBias: 0,
+    multisample: 0,
+  })
+  mirror.name = 'wall-mirror'
+  // Include the local full-body avatar, but never the layer-2 viewmodel.
+  mirror.camera.layers.set(0)
+  mirror.camera.layers.enable(1)
+  mirror.camera.layers.enable(MIRROR_GIF_LAYER)
+  return mirror
+}
+
 export default function WallMirror() {
   const surface = useRef<Group>(null)
 
@@ -14,27 +33,14 @@ export default function WallMirror() {
     const group = surface.current
     if (!group) return
 
-    // PlaneGeometry lies in XY with its normal facing +Z, into the room.
-    const geometry = new PlaneGeometry(3.2, 2.6)
-    const mirror = new Reflector(geometry, {
-      color: MIRROR_COLOR,
-      textureWidth: 1024,
-      textureHeight: 512,
-      clipBias: 0.003,
-      multisample: 0,
-    })
-    mirror.name = 'wall-mirror'
-    // Include the local full-body avatar, but never the layer-2 viewmodel.
-    mirror.camera.layers.set(0)
-    mirror.camera.layers.enable(1)
-    mirror.camera.layers.enable(MIRROR_GIF_LAYER)
+    const mirror = createWallMirror()
     group.add(mirror)
 
     return () => {
       group.remove(mirror)
       // Reflector disposes its material and render target, not its geometry.
       mirror.dispose()
-      geometry.dispose()
+      mirror.geometry.dispose()
     }
   }, [])
 
